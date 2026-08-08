@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>평행선과 동위각, 엇각 탐구</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f8fafc;
+        }
+        @keyframes pulse-border {
+            0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(34, 197, 94, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+        .success-glow {
+            animation: pulse-border 2s infinite;
+            border-color: #22c55e !important;
+        }
+        @keyframes bounce-in {
+            0% { transform: scale(0.8); opacity: 0; }
+            60% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-bounce-in {
+            animation: bounce-in 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        canvas {
+            touch-action: none; /* Prevent scrolling when interacting with canvas if needed */
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-4 md:p-8 text-slate-800">
+
+    <header class="text-center mb-8 w-full max-w-5xl">
+        <h1 class="text-3xl md:text-4xl font-black text-slate-900 mb-2 tracking-tight">평행선의 성질 탐구하기</h1>
+        <p class="text-slate-600 text-sm md:text-base">두 직선이 평행할 때, 동위각과 엇각의 크기는 어떻게 될까요? 슬라이더를 움직여 직접 확인해보세요!</p>
+    </header>
+
+    <main class="w-full max-w-5xl bg-white rounded-3xl shadow-xl overflow-hidden flex flex-col lg:flex-row border border-slate-200 transition-colors duration-500" id="mainContainer">
+        
+        <!-- Left: Canvas Area -->
+        <div class="relative w-full lg:w-3/5 bg-slate-50 border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col items-center justify-center p-4 min-h-[400px]">
+            
+            <!-- Success Message Overlay -->
+            <div id="successMessage" class="absolute top-6 left-0 right-0 z-10 flex justify-center hidden pointer-events-none">
+                <div class="bg-green-500 text-white px-6 py-3 rounded-full shadow-lg font-bold text-lg flex items-center gap-2 animate-bounce-in">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    두 직선이 평행합니다! 동위각과 엇각의 크기가 같아요.
+                </div>
+            </div>
+
+            <canvas id="geometryCanvas" width="600" height="600" class="w-full max-w-[500px] h-auto aspect-square"></canvas>
+            
+            <p class="mt-4 text-xs text-slate-400">캔버스 내의 각도를 확인해보세요.</p>
+        </div>
+
+        <!-- Right: Controls & Explanation Area -->
+        <div class="w-full lg:w-2/5 p-6 md:p-8 flex flex-col gap-8">
+            
+            <!-- Control Section -->
+            <section class="bg-indigo-50 rounded-2xl p-6 border border-indigo-100">
+                <h2 class="text-xl font-bold text-indigo-900 mb-4 flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd" />
+                    </svg>
+                    직선 조작하기
+                </h2>
+                
+                <div class="flex flex-col gap-4">
+                    <!-- 직선 q -->
+                    <div class="flex flex-col gap-2">
+                        <div class="flex justify-between items-end mb-1">
+                            <label for="angleSlider" class="text-sm font-medium text-slate-700">직선 q의 기울기 각도</label>
+                            <span id="angleValueDisplay" class="text-lg font-bold text-indigo-600 bg-white px-3 py-1 rounded-md shadow-sm border border-indigo-100">15°</span>
+                        </div>
+                        <input type="range" id="angleSlider" min="-30" max="30" value="15" step="1" 
+                               class="w-full h-2 bg-slate-300 rounded-lg appearance-none cursor-pointer accent-indigo-600">
+                        <div class="flex justify-between text-xs text-slate-500 mt-1">
+                            <span>-30°</span>
+                            <span class="font-bold text-slate-700">0° (평행)</span>
+                            <span>+30°</span>
+                        </div>
+                    </div>
+
+                    <!-- 사선 r -->
+                    <div class="flex flex-col gap-2 pt-4 border-t border-indigo-200/60">
+                        <div class="flex justify-between items-end mb-1">
+                            <label for="transversalSlider" class="text-sm font-medium text-slate-700">사선 r의 기울기 각도</label>
+                            <span id="transversalValueDisplay" class="text-lg font-bold text-teal-600 bg-white px-3 py-1 rounded-md shadow-sm border border-teal-100">-60°</span>
+                        </div>
+                        <input type="range" id="transversalSlider" min="-85" max="-20" value="-60" step="1" 
+                               class="w-full h-2 bg-slate-300 rounded-lg appearance-none cursor-pointer accent-teal-600">
+                        <div class="flex justify-between text-xs text-slate-500 mt-1">
+                            <span>완만한 사선</span>
+                            <span>가파른 사선</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="resetBtn" class="mt-6 w-full py-2 bg-white text-indigo-600 border border-indigo-200 rounded-xl font-semibold hover:bg-indigo-50 transition-colors shadow-sm text-sm">
+                    평행하게 맞추기
+                </button>
+            </section>
+
+            <!-- Legend & Theory Section -->
+            <section class="flex flex-col gap-4">
+                <div>
+                    <h3 class="font-bold text-slate-800 mb-2 border-b pb-1">동위각 (Corresponding Angles)</h3>
+                    <p class="text-sm text-slate-600 mb-3">두 직선이 다른 한 직선과 만날 때, <strong>같은 위치</strong>에 있는 각입니다. 아래 색상별로 같은 동위각을 나타냅니다.</p>
+                    <div class="grid grid-cols-2 gap-2 text-sm">
+                        <div class="flex items-center gap-2"><div class="w-4 h-4 rounded-full bg-red-400 border border-red-500"></div>오른쪽 위</div>
+                        <div class="flex items-center gap-2"><div class="w-4 h-4 rounded-full bg-blue-400 border border-blue-500"></div>왼쪽 위</div>
+                        <div class="flex items-center gap-2"><div class="w-4 h-4 rounded-full bg-green-400 border border-green-500"></div>왼쪽 아래</div>
+                        <div class="flex items-center gap-2"><div class="w-4 h-4 rounded-full bg-yellow-400 border border-yellow-500"></div>오른쪽 아래</div>
+                    </div>
+                </div>
+
+                <div class="mt-2">
+                    <h3 class="font-bold text-slate-800 mb-2 border-b pb-1">엇각 (Alternate Angles)</h3>
+                    <p class="text-sm text-slate-600">두 직선 사이에서 <strong>엇갈린 위치</strong>에 있는 각입니다. <br>예: <span class="text-green-600 font-bold">초록색(위)</span>과 <span class="text-red-600 font-bold">빨간색(아래)</span>이 서로 엇각 관계입니다.</p>
+                </div>
+
+                <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mt-2 rounded-r-lg">
+                    <p class="text-sm text-yellow-800 font-medium">
+                        <strong>핵심 발견:</strong> 직선 p와 q가 <span class="font-bold text-yellow-900">평행할 때만</span> 동위각과 엇각의 크기가 모두 같아집니다!
+                    </p>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <script>
+        const canvas = document.getElementById('geometryCanvas');
+        const ctx = canvas.getContext('2d');
+        const slider = document.getElementById('angleSlider');
+        const angleDisplay = document.getElementById('angleValueDisplay');
+        const transversalSlider = document.getElementById('transversalSlider');
+        const transversalDisplay = document.getElementById('transversalValueDisplay');
+        const mainContainer = document.getElementById('mainContainer');
+        const successMessage = document.getElementById('successMessage');
+        const resetBtn = document.getElementById('resetBtn');
+
+        // Setup for high DPI displays
+        function resizeCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = 600 * dpr; // Fixed internal resolution for consistent drawing
+            canvas.height = 600 * dpr;
+            ctx.scale(dpr, dpr);
+        }
+        
+        // Initial setup
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // State variables
+        const state = {
+            transversalAngle: parseInt(transversalSlider.value), // Variable angle for transversal line r (degrees)
+            linePAngle: 0,         // Fixed angle for top line p (degrees)
+            lineQAngle: parseInt(slider.value), // Variable angle for bottom line q (degrees)
+            distance: 120,         // Distance from center to intersections along transversal
+        };
+
+        // Colors for the 4 corresponding angles
+        const colors = {
+            tr: 'rgba(239, 68, 68, 0.4)',   // Red (Top-Right)
+            tl: 'rgba(59, 130, 246, 0.4)',  // Blue (Top-Left)
+            bl: 'rgba(34, 197, 94, 0.4)',   // Green (Bottom-Left)
+            br: 'rgba(234, 179, 8, 0.4)'    // Yellow (Bottom-Right)
+        };
+        const textColors = {
+            tr: '#b91c1c', tl: '#1d4ed8', bl: '#15803d', br: '#a16207'
+        };
+
+        // Convert degrees to radians
+        const toRad = (deg) => deg * Math.PI / 180;
+
+        // Draw a line passing through (x, y) with a given angle
+        function drawInfiniteLine(x, y, angleDeg, color, width, label) {
+            const rad = toRad(angleDeg);
+            const length = 1000;
+            const x1 = x - length * Math.cos(rad);
+            const y1 = y - length * Math.sin(rad);
+            const x2 = x + length * Math.cos(rad);
+            const y2 = y + length * Math.sin(rad);
+
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.stroke();
+
+            // Draw label
+            if (label) {
+                // Determine label position based on angle to avoid overlapping
+                const labelDist = 220; // Distance from intersection
+                const lx = x + labelDist * Math.cos(rad);
+                const ly = y + labelDist * Math.sin(rad) - 15;
+                
+                ctx.fillStyle = color;
+                ctx.font = 'italic bold 20px "Noto Sans KR", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(label, lx, ly);
+            }
+        }
+
+        // Draw colored angle sectors and text around an intersection
+        function drawAngles(cx, cy, lineAngleDeg, transversalAngleDeg) {
+            const radLine = toRad(lineAngleDeg);
+            const radTrans = toRad(transversalAngleDeg);
+            const radius = 45;
+            const textRadius = 70;
+
+            // Calculate sector boundaries based on logic defined in thoughts
+            // Transversal goes from bottom-left to top-right (angle -60)
+            // Lines are generally horizontal-ish
+            
+            // 1. Top-Right Sector (between transversal up and line right)
+            const trStart = radTrans;
+            const trEnd = radLine;
+            drawSector(cx, cy, radius, trStart, trEnd, colors.tr, textColors.tr, getAngleSize(transversalAngleDeg, lineAngleDeg));
+
+            // 2. Bottom-Right Sector (between line right and transversal down)
+            const brStart = radLine;
+            const brEnd = radTrans + Math.PI;
+            drawSector(cx, cy, radius, brStart, brEnd, colors.br, textColors.br, getAngleSize(lineAngleDeg, transversalAngleDeg + 180));
+
+            // 3. Bottom-Left Sector (between transversal down and line left)
+            const blStart = radTrans + Math.PI;
+            const blEnd = radLine + Math.PI;
+            drawSector(cx, cy, radius, blStart, blEnd, colors.bl, textColors.bl, getAngleSize(transversalAngleDeg + 180, lineAngleDeg + 180));
+
+            // 4. Top-Left Sector (between line left and transversal up)
+            const tlStart = radLine - Math.PI; // Equivalent to +PI for start/end logic
+            const tlEnd = radTrans;
+            drawSector(cx, cy, radius, tlStart, tlEnd, colors.tl, textColors.tl, getAngleSize(lineAngleDeg - 180, transversalAngleDeg));
+        }
+
+        // Calculate positive angle difference mapped to 0-180
+        function getAngleSize(startDeg, endDeg) {
+            let diff = endDeg - startDeg;
+            // Normalize to 0-360
+            diff = ((diff % 360) + 360) % 360;
+            // Since our lines intersect, angles are always <= 180
+            if (diff > 180) diff = 360 - diff;
+            return Math.round(diff);
+        }
+
+        // Draw a single sector
+        function drawSector(x, y, radius, startRad, endRad, fillColor, textColor, angleValue) {
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            // arc draws clockwise
+            ctx.arc(x, y, radius, startRad, endRad);
+            ctx.closePath();
+            
+            ctx.fillStyle = fillColor;
+            ctx.fill();
+            
+            // Draw stroke for sector
+            ctx.strokeStyle = 'rgba(0,0,0,0.1)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            // Draw text
+            let midRad = (startRad + endRad) / 2;
+            
+            // Handle wrap-around for Top-Left sector where start is negative and end is negative
+            // e.g., start -180, end -60 -> mid is -120, correct.
+            // But if start was positive and end negative, standard average might fail. 
+            // In our specific math setup, simple average works for all 4 quadrants.
+            
+            const textDist = 65;
+            const tx = x + textDist * Math.cos(midRad);
+            const ty = y + textDist * Math.sin(midRad);
+
+            // Text background/outline for readability
+            ctx.font = 'bold 14px "Noto Sans KR", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = 4;
+            ctx.lineJoin = 'round';
+            ctx.strokeText(angleValue + '°', tx, ty);
+            
+            ctx.fillStyle = textColor;
+            ctx.fillText(angleValue + '°', tx, ty);
+        }
+
+        function render() {
+            // Clear canvas
+            ctx.clearRect(0, 0, 600, 600);
+
+            const cx = 300; // Center of canvas
+            const cy = 300;
+
+            // Calculate intersection points
+            // P1 (top intersection)
+            const radTrans = toRad(state.transversalAngle);
+            const p1x = cx + state.distance * Math.cos(radTrans);
+            const p1y = cy + state.distance * Math.sin(radTrans);
+            
+            // P2 (bottom intersection)
+            const p2x = cx - state.distance * Math.cos(radTrans);
+            const p2y = cy - state.distance * Math.sin(radTrans);
+
+            // Draw Transversal r (underneath)
+            drawInfiniteLine(cx, cy, state.transversalAngle, '#94a3b8', 2, 'r');
+
+            // Draw colored angles first so lines sit on top
+            drawAngles(p1x, p1y, state.linePAngle, state.transversalAngle);
+            drawAngles(p2x, p2y, state.lineQAngle, state.transversalAngle);
+
+            // Draw Line p (fixed)
+            drawInfiniteLine(p1x, p1y, state.linePAngle, '#0f172a', 3, 'p');
+            
+            // Draw Line q (variable)
+            drawInfiniteLine(p2x, p2y, state.lineQAngle, '#4338ca', 3, 'q');
+
+            // Draw intersection points
+            ctx.fillStyle = '#000';
+            ctx.beginPath(); ctx.arc(p1x, p1y, 4, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.arc(p2x, p2y, 4, 0, Math.PI*2); ctx.fill();
+            
+            checkSuccessState();
+        }
+
+        function checkSuccessState() {
+            if (state.lineQAngle === state.linePAngle) {
+                // Success: Lines are parallel
+                mainContainer.classList.add('success-glow');
+                successMessage.classList.remove('hidden');
+                angleDisplay.classList.add('bg-green-100', 'text-green-700', 'border-green-300');
+                angleDisplay.classList.remove('text-indigo-600', 'border-indigo-100');
+            } else {
+                // Not parallel
+                mainContainer.classList.remove('success-glow');
+                successMessage.classList.add('hidden');
+                angleDisplay.classList.remove('bg-green-100', 'text-green-700', 'border-green-300');
+                angleDisplay.classList.add('text-indigo-600', 'border-indigo-100');
+            }
+        }
+
+        // Event Listeners
+        slider.addEventListener('input', (e) => {
+            state.lineQAngle = parseInt(e.target.value);
+            // Add plus sign for positive numbers for clarity
+            const prefix = state.lineQAngle > 0 ? '+' : '';
+            angleDisplay.textContent = prefix + state.lineQAngle + '°';
+            
+            // Request animation frame for smooth rendering
+            requestAnimationFrame(render);
+        });
+
+        transversalSlider.addEventListener('input', (e) => {
+            state.transversalAngle = parseInt(e.target.value);
+            transversalDisplay.textContent = state.transversalAngle + '°';
+            requestAnimationFrame(render);
+        });
+
+        resetBtn.addEventListener('click', () => {
+            slider.value = 0;
+            state.lineQAngle = 0;
+            angleDisplay.textContent = '0°';
+            requestAnimationFrame(render);
+        });
+
+        // Initial render
+        // Delay slightly to ensure fonts are loaded, though not strictly necessary for Canvas
+        document.fonts.ready.then(() => {
+            render();
+        });
+        
+    </script>
+</body>
+</html>
